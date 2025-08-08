@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>구구단 베네치아 타자 게임</title>
+
+  <style>
+    /* ---------- COLORS & VARIABLES ---------- */
+    :root{
+      --water-top:#0d9488; --water-bot:#022c22; --primary:#064e3b;
+      --surface:#fff; --bg:#e0f2fe; --blue-bar:#0c4a6e;
+      --radius:1.25rem; --shadow:0 6px 16px rgba(0,0,0,.12);
+    }
+    *{box-sizing:border-box}
+    html{font-size:clamp(16px,4vw,18px)}
+    body{margin:0;font-family:"Pretendard","Noto Sans KR",sans-serif;
+         background:var(--bg);color:var(--primary);
+         display:flex;flex-direction:column;align-items:center;min-height:100vh}
+
+    /* ---------- INTRO ---------- */
+    #intro{position:fixed;inset:0;background:rgba(0,0,0,.65);
+           display:flex;align-items:center;justify-content:center;z-index:999;padding:2rem 1rem}
+    #introBox{background:var(--surface);border-radius:var(--radius);
+              max-width:480px;width:100%;padding:1.8rem 1.4rem;box-shadow:var(--shadow)}
+    #introBox h2{margin:0 0 1rem;font-size:1.4rem;text-align:center}
+    #story{font-size:.95rem;line-height:1.55;white-space:pre-wrap}
+    .btn{display:block;margin:1.4rem auto 0;background:var(--primary);color:#fff;
+         border:none;padding:.75rem 1.8rem;font-size:1.05rem;border-radius:var(--radius);
+         cursor:pointer;transition:transform .15s,box-shadow .15s}
+    .btn:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+
+    /* ---------- TOP BAR ---------- */
+    #topBar{width:100%;max-width:420px;height:32px;background:var(--blue-bar);color:#fff;
+            display:flex;align-items:center;justify-content:space-between;padding:0 .6rem;
+            font-size:.9rem;border-top-left-radius:var(--radius);border-top-right-radius:var(--radius)}
+
+    /* ---------- GAME ---------- */
+    #gameWrapper{width:100%;max-width:420px;flex:1 0 auto}
+    #game{position:relative;width:100%;height:65vh;
+          background:linear-gradient(var(--water-top)0%,var(--water-top)75%,var(--water-bot)100%);
+          overflow:hidden;border-bottom-left-radius:var(--radius);
+          border-bottom-right-radius:var(--radius);box-shadow:var(--shadow)}
+    .drop{position:absolute;left:0;top:0;font-size:1.4rem;font-weight:600;color:#fef08a;
+          user-select:none;pointer-events:none;text-shadow:1px 1px 3px rgba(0,0,0,.3)}
+
+    /* Tower */
+    #tower{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+           display:flex;flex-direction:column;align-items:center;gap:2px}
+    #towerTop{width:80px;height:46px;background:#d6d3d1;border:2px solid #737373;border-bottom:none;
+              border-top-left-radius:6px;border-top-right-radius:6px;display:flex;align-items:flex-start;justify-content:center}
+    #towerTop::before{content:"";width:6px;height:20px;background:#737373;margin-top:6px}
+    .brickRow{display:flex}
+    .brick{width:26px;height:16px;background:#60a5fa;border:1px solid #1e3a8a;transition:.3s}
+
+    /* ---------- HUD ---------- */
+    #hud{margin:.4rem 0 0;width:100%;max-width:420px;
+         display:flex;justify-content:space-between;font-size:.95rem}
+
+    /* Input (read-only) */
+    #answerInput{width:100%;max-width:420px;margin-top:.6rem;padding:.7rem 1rem;font-size:1.1rem;
+                 border:2px solid var(--primary);border-radius:var(--radius);background:#f9fafb;color:#111}
+
+    #resultBox{margin-top:1rem;font-size:1.2rem;font-weight:600;text-align:center;display:none}
+
+    /* ---------- KEYPAD ---------- */
+    #keypad{width:100%;max-width:420px;margin:.6rem 0;display:grid;
+            grid-template-columns:repeat(3,1fr);gap:.5rem}
+    .key{padding:.95rem;font-size:1.25rem;font-weight:600;border:none;border-radius:var(--radius);
+         background:var(--primary);color:#fff;box-shadow:var(--shadow);cursor:pointer}
+    .key.special{background:#1e3a8a}
+
+  </style>
+</head>
+<body>
+  <!-- INTRO -->
+  <div id="intro">
+    <div id="introBox">
+      <h2>당신은 베네치아를 아십니까?</h2>
+      <div id="story">아름다운 물의 도시 베니스가 있는 이탈리아 북부의 베네치아.
+시인들에게는 깊은 사색을 그리고 연인들에게는 달콤한 사랑을 낳게 한 곳…
+
+서기 2040년.
+오랜 세월 바닷물에 의한 침식과 부식으로 다른 건물들은 자취를 감추고,
+화려했던 추억과 마지막 희망을 안은 채 하나의 탑만이 물위에 남아 있습니다.
+그런데, 이 베네치아의 하늘에 바이러스 군단이 나타납니다.
+하늘에서 떨어지는 이 바이러스들은 물속에 떨어지거나 탑에 떨어지는 순간,
+탑을 지탱하고 있는 벽돌이 하나씩 하나씩 깨뜨려집니다.
+탑을 지탱하고 있는 벽돌이 모두 깨어지면 우리의 사랑과 희망을 지닌 마지막 탑마저
+물속으로 사라지고 말 것입니다.
+
+『베네치아를 사수하라!』
+이제 베네치아를 지킬 마지막 소망이 바로 당신의 손에 쥐어졌습니다.
+바이러스를 막아 부디 베네치아를 무사히 지켜주십시오.
+행운을 빕니다!</div>
+      <button id="startBtn" class="btn">게임 시작</button>
+    </div>
+  </div>
+
+  <!-- GAME AREA -->
+  <div id="gameWrapper">
+    <div id="topBar"><span>구구단 베네치아</span><span id="score">점수: 0</span></div>
+    <div id="game">
+      <div id="tower">
+        <div id="towerTop"></div>
+        <div class="brickRow"><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+        <div class="brickRow"><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+        <div class="brickRow"><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <span id="miss">실수: 0 / 9</span>
+    <span id="speed">속도: 1x</span>
+  </div>
+
+  <!-- Read-only display of current input -->
+  <input id="answerInput" type="text" placeholder="정답 입력" readonly />
+
+  <!-- NUMERIC KEYPAD -->
+  <div id="keypad">
+    <!-- 1-9 -->
+    <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+    <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+    <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+    <!-- backspace, 0, enter -->
+    <button class="key special" data-action="back">←</button>
+    <button class="key">0</button>
+    <button class="key special" data-action="enter">⏎</button>
+  </div>
+
+  <div id="resultBox"></div>
+
+  <script>
+    /* ---------- CONFIG ---------- */
+    const SPAWN_INTERVAL=1800, BASE_SPEED=45, SPEED_STEP=4, MAX_MISS=9, OPS=[2,3,4,5,6,7,8,9];
+
+    /* ---------- STATE ---------- */
+    let drops=[],timer=null,anim=null,last=0; let score=0,miss=0,broken=0,playing=false;
+
+    /* ---------- DOM ---------- */
+    const $intro=document.getElementById('intro'), $start=document.getElementById('startBtn');
+    const $game=document.getElementById('game'), $score=document.getElementById('score');
+    const $miss=document.getElementById('miss'), $speed=document.getElementById('speed');
+    const $input=document.getElementById('answerInput'), $res=document.getElementById('resultBox');
+    const $bricks=[...document.querySelectorAll('.brick')], $keys=[...document.querySelectorAll('.key')];
+
+    const rnd=(m,n)=>Math.floor(Math.random()*(n-m+1))+m;
+
+    /* ---------- BRICK ---------- */
+    function crack(){if(broken<$bricks.length){$bricks[broken].style.opacity=.15;broken++;}}
+
+    /* ---------- SPAWN ---------- */
+    function spawnPack(){const n=1+Math.floor(score/10);for(let i=0;i<n;i++)spawn();}
+    function spawn(){const a=rnd(2,9),b=rnd(2,9),ans=String(a*b);
+      const el=document.createElement('span');el.className='drop';el.textContent=`${a}×${b}`;
+      const x=rnd(10,$game.clientWidth-60);el.style.transform=`translate(${x}px,0)`;$game.appendChild(el);
+      drops.push({el,x,y:0,ans});}
+
+    /* ---------- LOOP ---------- */
+    function loop(ts){if(!last)last=ts;const dt=(ts-last)/1000;last=ts;
+      const sp=BASE_SPEED+score*SPEED_STEP;$speed.textContent=`속도: ${(sp/BASE_SPEED).toFixed(1)}x`;
+      for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.y+=sp*dt;d.el.style.transform=`translate(${d.x}px,${d.y}px)`;
+        if(d.y>$game.clientHeight-46){crack();miss++;$miss.textContent=`실수: ${miss} / ${MAX_MISS}`;
+          $game.removeChild(d.el);drops.splice(i,1);if(broken>=MAX_MISS)end(false);}}
+      if(playing)anim=requestAnimationFrame(loop);}
+
+    /* ---------- GAME FLOW ---------- */
+    function start(){
+      drops.forEach(d=>$game.removeChild(d.el));drops=[];score=miss=broken=0;playing=true;
+      $score.textContent='점수: 0';$miss.textContent=`실수: 0 / ${MAX_MISS}`;$speed.textContent='속도: 1x';
+      $bricks.forEach(b=>b.style.opacity=1);$res.style.display='none';$input.value='';
+      clearInterval(timer);timer=setInterval(spawnPack,SPAWN_INTERVAL);
+      cancelAnimationFrame(anim);last=0;anim=requestAnimationFrame(loop);}
+    function end(clear){playing=false;clearInterval(timer);cancelAnimationFrame(anim);$input.value='';
+      $res.textContent=clear?`🎉 클리어! 점수: ${score}`:`게임 오버! 점수: ${score}`;$res.style.display='block';
+      $intro.style.display='flex';$start.textContent='다시 도전';}
+
+    /* ---------- CHECK ANSWER ---------- */
+    function checkAnswer(){
+      const val=$input.value.trim();if(!val)return;
+      const idx=drops.findIndex(d=>d.ans===val);
+      if(idx>-1){score++;$score.textContent=`점수: ${score}`;$game.removeChild(drops[idx].el);drops.splice(idx,1);}
+      $input.value='';}
+
+    /* ---------- KEYPAD HANDLERS ---------- */
+    $keys.forEach(btn=>{
+      btn.onclick=()=>{const act=btn.dataset.action;
+        if(act==='back'){$input.value=$input.value.slice(0,-1);}
+        else if(act==='enter'){checkAnswer();}
+        else{$input.value+=$input.value.length<3?btn.textContent:'';}};
+    });
+
+    /* ---------- EVENTS ---------- */
+    $start.onclick=()=>{$intro.style.display='none';start();};
+    /* Enter key for desktop */
+    $input.addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer();});
+  </script>
+</body>
+</html>
